@@ -415,34 +415,7 @@ function cacheDOM() {
 }
 
 // ===== 初始化 =====
-var API_URL = window.location.origin; // 自动检测当前服务器
-
 function init() {
-  // 优先从后端加载数据
-  fetch(API_URL + '/api/data')
-    .then(r => r.json())
-    .then(serverData => {
-      if (serverData && serverData.categories) {
-        data = serverData;
-        // 同时保存到 localStorage 作为缓存
-        try { localStorage.setItem('knowledge_data', JSON.stringify(data)); } catch(e) {}
-        cacheDOM();
-        renderTree();
-        setupEventListeners();
-        setupResize();
-        return;
-      }
-      // 后端无数据时尝试从 localStorage 加载
-      loadFromCache();
-    })
-    .catch(() => {
-      // 后端不可用时从 localStorage 加载
-      console.log('后端不可用，使用本地缓存');
-      loadFromCache();
-    });
-}
-
-function loadFromCache() {
   try {
     var saved = localStorage.getItem('knowledge_data');
     if (saved) {
@@ -468,33 +441,12 @@ function genId(prefix) {
 }
 
 // ===== 数据持久化 =====
-var savePending = false;
 function saveData() {
-  if (savePending) return; // 防止并发保存
-  savePending = true;
-  var jsonData = JSON.stringify(data, null, 2);
-  
-  // 同时保存到本地缓存
-  try { localStorage.setItem('knowledge_data', jsonData); } catch(e) {}
-  
-  // 发送到服务器
-  fetch(API_URL + '/api/data', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: jsonData
-  })
-  .then(r => r.json())
-  .then(res => {
-    if (!res.ok) {
-      console.warn('服务器保存失败，已缓存到本地');
-    }
-  })
-  .catch(() => {
-    console.warn('服务器离线，已缓存到本地');
-  })
-  .finally(() => {
-    savePending = false;
-  });
+  try {
+    localStorage.setItem('knowledge_data', JSON.stringify(data, null, 2));
+  } catch(e) {
+    alert('保存失败：存储空间已满，请清理一些数据');
+  }
 }
 
 // ===== 分类图标映射 =====
